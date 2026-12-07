@@ -16,8 +16,9 @@
       --muted: #9eabc7;
       --accent: #72e0bd;
       --blue: #45b4e0;
-      --bad: #ff7d89;
+      --bad: #ff5c6c;
       --good: #65dfaa;
+      --warn: #f6c358;
     }
 
     * {
@@ -114,14 +115,44 @@
       margin-bottom: 14px;
     }
 
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #1b2741;
+      border: 1px solid #405273;
+      border-radius: 11px;
+      padding: 0 10px;
+    }
+
+    .control-group label {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
     button,
-    select {
+    select,
+    input[type="number"] {
       color: var(--text);
       background: #263653;
       border: 1px solid #405273;
       border-radius: 11px;
       padding: 11px 14px;
       font: inherit;
+    }
+
+    input[type="number"] {
+      width: 68px;
+      padding: 10px 8px;
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
     }
 
     button {
@@ -135,13 +166,19 @@
       border-color: transparent;
     }
 
+    button.voice-on {
+      background: #22485e;
+      border-color: var(--blue);
+      color: #bceaff;
+    }
+
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
 
     select {
-      min-width: 150px;
+      min-width: 135px;
     }
 
     .video-wrap {
@@ -182,6 +219,67 @@
       display: block;
       color: var(--text);
       margin-bottom: 7px;
+    }
+
+    .summary-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: rgba(12, 18, 34, 0.92);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .summary-overlay.show {
+      display: flex;
+    }
+
+    .summary-badge {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(114, 224, 189, 0.15);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .summary-score {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 850;
+      margin: 4px 0;
+    }
+
+    .summary-stats {
+      display: flex;
+      gap: 16px;
+      margin: 14px 0;
+    }
+
+    .stat-pill {
+      background: #1b2741;
+      border: 1px solid #2e4063;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .stat-pill.good strong { color: var(--good); }
+    .stat-pill.bad strong { color: var(--bad); }
+
+    .summary-verdict {
+      max-width: 460px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 18px;
     }
 
     .status {
@@ -234,8 +332,22 @@
     }
 
     .metric strong {
-      font-size: 27px;
+      font-size: 25px;
     }
+
+    .rep-breakdown {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: #101a2d;
+      border: 1px solid #293956;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    .rep-breakdown span.good-txt { color: var(--good); font-weight: 700; }
+    .rep-breakdown span.bad-txt { color: var(--bad); font-weight: 700; }
 
     .feedback {
       margin-top: 12px;
@@ -244,6 +356,7 @@
       border: 1px solid #293956;
       border-radius: 14px;
       padding: 15px;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
 
     .feedback h3 {
@@ -263,7 +376,8 @@
     }
 
     .feedback.bad {
-      border-color: #85434d;
+      border-color: #c93b4b;
+      background: rgba(133, 67, 77, 0.16);
     }
 
     .tips {
@@ -348,9 +462,16 @@
             <option value="pushup">Push-up</option>
             <option value="situp">Sit-up</option>
           </select>
+
+          <div class="control-group" title="Atur jumlah target repetisi">
+            <label for="targetRepsInput">Target Reps:</label>
+            <input type="number" id="targetRepsInput" min="1" max="100" value="15" />
+          </div>
+
           <button type="button" id="startBtn" class="primary">Mulai kamera</button>
           <button type="button" id="stopBtn" disabled>Matikan</button>
-          <button type="button" id="resetBtn">Reset repetisi</button>
+          <button type="button" id="voiceBtn" class="voice-on" title="Aktifkan/Matikan Suara Feedback">🔊 Suara: ON</button>
+          <button type="button" id="resetBtn">Reset</button>
         </div>
 
         <div class="video-wrap">
@@ -359,8 +480,23 @@
           <div id="placeholder" class="placeholder">
             <div>
               <b>Kamera belum aktif</b>
-              Tekan “Mulai kamera”, lalu posisikan seluruh tubuh terlihat dari samping.
+              Atur target repetisi, tekan “Mulai kamera”, lalu posisikan seluruh tubuh terlihat dari samping.
             </div>
+          </div>
+
+          <!-- Overlay Kesimpulan Akhir -->
+          <div id="summaryOverlay" class="summary-overlay">
+            <div class="summary-badge">Target Tercapai!</div>
+            <div class="summary-score" id="summaryGrade">Nilai: A (80%)</div>
+            <div class="summary-stats">
+              <div class="stat-pill good">Benar: <strong id="sumGood">0</strong></div>
+              <div class="stat-pill bad">Salah: <strong id="sumBad">0</strong></div>
+              <div class="stat-pill">Total: <strong id="sumTotal">0</strong></div>
+            </div>
+            <div class="summary-verdict" id="summaryVerdict">
+              Evaluasi latihanmu akan muncul di sini.
+            </div>
+            <button type="button" id="restartSessionBtn" class="primary">Latihan Lagi (Reset)</button>
           </div>
         </div>
 
@@ -392,13 +528,19 @@
           <div class="metric-row">
             <div class="metric">
               <small>Repetisi</small>
-              <strong id="reps">0</strong>
+              <strong id="reps">0 / 15</strong>
             </div>
             <div class="metric">
               <small>Sudut utama</small>
               <strong id="angle">—°</strong>
             </div>
           </div>
+
+          <div class="rep-breakdown">
+            <span class="good-txt">✓ Benar: <span id="goodReps">0</span></span>
+            <span class="bad-txt">✕ Salah Form: <span id="badReps">0</span></span>
+          </div>
+
           <div id="feedbackBox" class="feedback">
             <h3>FEEDBACK AI</h3>
             <div id="feedbackText">Aktifkan kamera untuk mulai menganalisis gerakanmu.</div>
@@ -420,8 +562,106 @@
     const ctx = canvas.getContext('2d');
     const startBtn = document.getElementById('startBtn');
     const stopBtn = document.getElementById('stopBtn');
+    const voiceBtn = document.getElementById('voiceBtn');
     const exercise = document.getElementById('exercise');
-    let pose, camera, stream, reps = 0, phase = 'up', lastFeedback = '', lastLog = 0, active = false;
+    const targetRepsInput = document.getElementById('targetRepsInput');
+    const summaryOverlay = document.getElementById('summaryOverlay');
+
+    let pose, camera, stream;
+    let reps = 0, goodReps = 0, badReps = 0;
+    let targetReps = 15;
+    let phase = 'up';
+    let currentRepValid = true;
+    let sessionFinished = false;
+
+    let lastFeedback = '', lastLog = 0, active = false;
+    let voiceEnabled = true, lastSpokenText = '', lastSpokenTime = 0;
+
+    // --- FITUR 4: VOICE OVER (TEXT-TO-SPEECH) ---
+    function speakFeedback(text, force = false) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      const now = Date.now();
+      if (!force && text === lastSpokenText && now - lastSpokenTime < 3800) return;
+      if (!force && now - lastSpokenTime < 2200) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'id-ID';
+      utterance.rate = 1.08;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const idVoice = voices.find(v => v.lang.includes('id'));
+      if (idVoice) utterance.voice = idVoice;
+
+      window.speechSynthesis.speak(utterance);
+      lastSpokenText = text;
+      lastSpokenTime = now;
+    }
+
+    voiceBtn.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = voiceEnabled ? '🔊 Suara: ON' : '🔇 Suara: OFF';
+      voiceBtn.classList.toggle('voice-on', voiceEnabled);
+      if (!voiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      } else {
+        speakFeedback('Suara feedback aktif', true);
+      }
+    });
+
+    // --- FITUR 1: ATUR TARGET REPS ---
+    function getTargetReps() {
+      const val = parseInt(targetRepsInput.value, 10);
+      return (!isNaN(val) && val > 0) ? val : 15;
+    }
+
+    function updateRepDisplay() {
+      targetReps = getTargetReps();
+      document.getElementById('reps').textContent = `${reps} / ${targetReps}`;
+      document.getElementById('goodReps').textContent = goodReps;
+      document.getElementById('badReps').textContent = badReps;
+    }
+
+    targetRepsInput.addEventListener('change', () => {
+      targetReps = getTargetReps();
+      targetRepsInput.value = targetReps;
+      updateRepDisplay();
+      if (reps >= targetReps && !sessionFinished && reps > 0) {
+        finishSession();
+      }
+    });
+
+    // --- FITUR 2: KESIMPULAN & PENILAIAN SESUDAH TARGET TERCAPAI ---
+    function finishSession() {
+      sessionFinished = true;
+      const accuracy = Math.round((goodReps / targetReps) * 100);
+      let grade = 'C', verdict = '';
+
+      if (accuracy >= 90) {
+        grade = 'A (Sangat Baik)';
+        verdict = `Luar biasa! ${goodReps} dari ${targetReps} repetisi dilakukan dengan postur akurat. Pertahankan kontrol gerakanmu.`;
+      } else if (accuracy >= 75) {
+        grade = 'B (Baik)';
+        verdict = `Bagus! ${goodReps} dari ${targetReps} repetisi sudah benar, namun masih ada ${badReps} repetisi yang perlu diperbaiki posturnya.`;
+      } else if (accuracy >= 50) {
+        grade = 'C (Cukup)';
+        verdict = `Cukup baik, tetapi hampir setengah gerakan (${badReps} dari ${targetReps}) kurang tepat. Fokus pada kestabilan postur sebelum menambah kecepatan.`;
+      } else {
+        grade = 'D (Perlu Perbaikan)';
+        verdict = `Hanya ${goodReps} dari ${targetReps} repetisi yang benar. Kurangi tempo gerakan dan ikuti panduan posisi samping agar form lebih stabil.`;
+      }
+
+      document.getElementById('summaryGrade').textContent = `Nilai: ${grade}`;
+      document.getElementById('sumGood').textContent = goodReps;
+      document.getElementById('sumBad').textContent = badReps;
+      document.getElementById('sumTotal').textContent = targetReps;
+      document.getElementById('summaryVerdict').textContent = verdict;
+      summaryOverlay.classList.add('show');
+
+      const summarySpeech = `Target ${targetReps} repetisi tercapai. ${goodReps} benar, ${badReps} salah. Nilai kamu ${grade.split(' ')[0]}.`;
+      setFeedback(summarySpeech, accuracy >= 75 ? 'good' : 'bad', true);
+    }
 
     function angle(a, b, c) {
       const ab = { x: a.x - b.x, y: a.y - b.y }, cb = { x: c.x - b.x, y: c.y - b.y };
@@ -430,23 +670,29 @@
       return Math.acos(Math.max(-1, Math.min(1, dot / (mag || 1)))) * 180 / Math.PI;
     }
 
-    function setFeedback(message, type = '') {
+    function setFeedback(message, type = '', forceVoice = false) {
       document.getElementById('feedbackText').textContent = message;
       const box = document.getElementById('feedbackBox');
       box.className = 'feedback ' + type;
+
       if (message !== lastFeedback && Date.now() - lastLog > 900) {
         const row = document.createElement('div');
-        row.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' — ' + message;
+        row.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' — ' + message;
         const history = document.getElementById('history');
         if (history.textContent === 'Belum ada analisis.') history.textContent = '';
         history.prepend(row);
         lastFeedback = message;
         lastLog = Date.now();
       }
+
+      if (type === 'bad' || forceVoice) {
+        speakFeedback(message, forceVoice);
+      }
     }
 
-    function visible(p) {
-      return p && p.visibility > 0.45;
+    // Ambang visibilitas fleksibel (default 0.45 untuk sendi utama, 0.30 untuk telinga/pergelangan tangan di side-view)
+    function visible(p, minVis = 0.45) {
+      return p && p.visibility > minVis;
     }
 
     function onResults(results) {
@@ -455,6 +701,7 @@
       ctx.save();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (results.image) ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
       const lm = results.poseLandmarks;
       if (!lm) {
         document.getElementById('poseText').textContent = 'Pose: tidak terdeteksi';
@@ -462,73 +709,165 @@
         ctx.restore();
         return;
       }
-      if (window.drawConnectors && window.POSE_CONNECTIONS) {
-        drawConnectors(ctx, lm, POSE_CONNECTIONS, { color: '#72e0bd', lineWidth: 3 });
-        drawLandmarks(ctx, lm, { color: '#ffffff', lineWidth: 1, radius: 3 });
-      }
+
       const ex = exercise.value;
       const left = ex === 'pushup' ? [11, 13, 15, 23, 25, 27] : [11, 23, 25];
       const right = ex === 'pushup' ? [12, 14, 16, 24, 26, 28] : [12, 24, 26];
       let ids = left.every(i => visible(lm[i])) ? left : right;
+
       if (!ids.every(i => visible(lm[i]))) {
-        setFeedback('Sulit melihat titik tubuh. Coba posisi menyamping dan pastikan lengan serta kaki tidak tertutup.', 'bad');
+        if (window.drawConnectors && window.POSE_CONNECTIONS) {
+          drawConnectors(ctx, lm, POSE_CONNECTIONS, { color: '#ff4d5e', lineWidth: 3 });
+          drawLandmarks(ctx, lm, { color: '#ffccd1', lineWidth: 1, radius: 3 });
+        }
+        setFeedback('Sulit melihat titik tubuh. Posisikan tubuh menyamping secara penuh.', 'bad');
         ctx.restore();
         return;
       }
-      let message = '', mainAngle = 0;
-      if (ex === 'pushup') {
-        const [sh, el, wr, hip, knee, ankle] = ids.map(i => lm[i]);
-        mainAngle = angle(sh, el, wr);
-        const bodyAngle = angle(sh, hip, ankle);
-        document.getElementById('angle').textContent = Math.round(mainAngle) + '°';
-        if (bodyAngle < 155) message = 'Jaga badan tetap lurus. Jangan biarkan pinggul turun atau terlalu terangkat.';
-        else if (mainAngle < 75) message = 'Posisi bawah terdeteksi. Dorong tubuh ke atas dengan kontrol.';
-        else if (mainAngle > 165) message = 'Bagus, siku hampir lurus. Turunkan badan perlahan untuk repetisi berikutnya.';
-        else message = 'Pertahankan garis kepala, punggung, dan pinggul. Turun dengan kontrol sampai siku menekuk.';
-        if (mainAngle < 95 && phase === 'up') phase = 'down';
-        if (mainAngle > 155 && phase === 'down') { phase = 'up'; reps++; }
-      } else {
-        const [sh, hip, knee] = ids.map(i => lm[i]);
-        mainAngle = angle(sh, hip, knee);
-        document.getElementById('angle').textContent = Math.round(mainAngle) + '°';
-        if (mainAngle > 115) message = 'Turunkan badan dengan perlahan. Jangan menjatuhkan punggung ke lantai.';
-        else if (mainAngle < 45) message = 'Jangan menarik leher. Gerakkan tubuh dengan otot perut dan tetap terkontrol.';
-        else message = 'Gerakan terlihat terkontrol. Hindari menarik kepala atau leher dengan tangan.';
-        if (mainAngle < 65 && phase === 'up') phase = 'down';
-        if (mainAngle > 105 && phase === 'down') { phase = 'up'; reps++; }
+
+      let message = '', mainAngle = 0, isFormError = false;
+
+      if (!sessionFinished) {
+        if (ex === 'pushup') {
+          const [sh, el, wr, hip, knee, ankle] = ids.map(i => lm[i]);
+          mainAngle = angle(sh, el, wr);
+          const bodyAngle = angle(sh, hip, ankle);
+          document.getElementById('angle').textContent = Math.round(mainAngle) + '°';
+
+          if (bodyAngle < 155) {
+            isFormError = true;
+            currentRepValid = false;
+            message = 'Form salah! Jaga badan tetap lurus, jangan biarkan pinggul turun atau terangkat.';
+          } else if (mainAngle < 80) {
+            message = 'Posisi bawah bagus. Dorong tubuh ke atas dengan kontrol.';
+          } else if (mainAngle > 160) {
+            message = 'Posisi siap. Turunkan dada perlahan dengan menekuk siku.';
+          } else {
+            message = 'Pertahankan garis punggung dan pinggul tetap lurus.';
+          }
+
+          if (mainAngle < 95 && phase === 'up') {
+            phase = 'down';
+          }
+          if (mainAngle > 155 && phase === 'down') {
+            phase = 'up';
+            reps++;
+            if (currentRepValid) {
+              goodReps++;
+              speakFeedback(`Repetisi ${reps} benar`, true);
+            } else {
+              badReps++;
+              speakFeedback(`Repetisi ${reps} form salah`, true);
+            }
+            currentRepValid = true;
+            updateRepDisplay();
+            if (reps >= targetReps) finishSession();
+          }
+
+        } else {
+          // Mode Sit-up (dengan deteksi jarak tangan-telinga ternormalisasi panjang torso)
+          const isLeft = ids[0] === 11;
+          const [sh, hip, knee] = ids.map(i => lm[i]);
+          const ear = lm[isLeft ? 7 : 8];
+          const wrist = lm[isLeft ? 15 : 16];
+
+          mainAngle = angle(sh, hip, knee);
+          document.getElementById('angle').textContent = Math.round(mainAngle) + '°';
+
+          // Normalisasi jarak wrist-to-ear terhadap panjang torso agar akurat di berbagai jarak kamera
+          const torsoLen = Math.hypot(sh.x - hip.x, sh.y - hip.y) || 1;
+          const handToEarRatio = (visible(ear, 0.30) && visible(wrist, 0.30))
+            ? Math.hypot(wrist.x - ear.x, wrist.y - ear.y) / torsoLen
+            : 1;
+
+          // Deteksi tangan menarik kepala/leher saat tubuh terangkat
+          if (handToEarRatio < 0.35 && mainAngle < 85) {
+            isFormError = true;
+            currentRepValid = false;
+            message = 'Form salah! Jangan menarik leher dengan tangan, letakkan tangan di dada.';
+          } else if (mainAngle < 35) {
+            isFormError = true;
+            currentRepValid = false;
+            message = 'Form salah! Terlalu menekuk ke depan, jaga kontrol otot perut.';
+          } else if (mainAngle < 65) {
+            message = 'Puncak sit-up tercapai. Turunkan punggung perlahan ke matras.';
+          } else if (mainAngle > 115) {
+            message = 'Posisi bawah siap. Angkat tubuh menggunakan otot perut.';
+          } else {
+            message = 'Gerakan terkontrol. Letakkan tangan di dada, hindari menarik leher.';
+          }
+
+          if (mainAngle < 65 && phase === 'up') {
+            phase = 'down';
+          }
+          if (mainAngle > 105 && phase === 'down') {
+            phase = 'up';
+            reps++;
+            if (currentRepValid) {
+              goodReps++;
+              speakFeedback(`Repetisi ${reps} benar`, true);
+            } else {
+              badReps++;
+              speakFeedback(`Repetisi ${reps} form salah`, true);
+            }
+            currentRepValid = true;
+            updateRepDisplay();
+            if (reps >= targetReps) finishSession();
+          }
+        }
       }
-      document.getElementById('reps').textContent = reps;
-      document.getElementById('poseText').textContent = 'Pose: terdeteksi';
-      setFeedback(
-        message,
-        (message.startsWith('Bagus') || message.startsWith('Gerakan terlihat'))
-          ? 'good'
-          : (message.includes('Jangan') || message.includes('Sulit') || message.includes('Jaga') ? 'bad' : '')
-      );
+
+      // --- FITUR 3: SKELETON MERAH KALAU MASIH SALAH FORMNYA ---
+      if (window.drawConnectors && window.POSE_CONNECTIONS) {
+        const lineColor = isFormError ? '#ff4d5e' : '#72e0bd';
+        const pointColor = isFormError ? '#ffccd1' : '#ffffff';
+        drawConnectors(ctx, lm, POSE_CONNECTIONS, { color: lineColor, lineWidth: isFormError ? 4 : 3 });
+        drawLandmarks(ctx, lm, { color: pointColor, lineWidth: 1, radius: 3 });
+      }
+
+      if (!sessionFinished) {
+        document.getElementById('poseText').textContent = isFormError ? 'Pose: form salah!' : 'Pose: terdeteksi';
+        setFeedback(message, isFormError ? 'bad' : 'good');
+      }
+
       ctx.restore();
+    }
+
+    function resetSessionState() {
+      reps = 0;
+      goodReps = 0;
+      badReps = 0;
+      phase = 'up';
+      currentRepValid = true;
+      sessionFinished = false;
+      summaryOverlay.classList.remove('show');
+      updateRepDisplay();
+      document.getElementById('angle').textContent = '—°';
+      document.getElementById('history').textContent = 'Belum ada analisis.';
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     }
 
     function updateTips() {
       document.getElementById('tips').innerHTML = exercise.value === 'pushup'
-        ? '<li>Posisikan kamera dari samping.</li><li>Pastikan bahu, siku, pinggul, dan pergelangan kaki terlihat.</li><li>Jaga kepala, punggung, dan pinggul dalam satu garis.</li><li>Turunkan dada dengan menekuk siku, lalu dorong kembali.</li>'
-        : '<li>Posisikan kamera dari samping.</li><li>Pastikan bahu, pinggul, dan lutut terlihat.</li><li>Gerakkan badan secara terkontrol, jangan menarik leher.</li><li>Gunakan rentang gerak yang nyaman dan tidak menimbulkan nyeri.</li>';
-      reps = 0;
-      phase = 'up';
-      document.getElementById('reps').textContent = '0';
-      document.getElementById('angle').textContent = '—°';
+        ? '<li>Posisikan kamera dari samping.</li><li>Pastikan bahu, siku, pinggul, dan pergelangan kaki terlihat.</li><li>Jaga kepala, punggung, dan pinggul dalam satu garis lurus.</li><li>Turunkan dada dengan menekuk siku, lalu dorong kembali.</li>'
+        : '<li>Posisikan kamera dari samping.</li><li>Pastikan bahu, pinggul, dan lutut terlihat.</li><li>Letakkan tangan menyilang di dada, jangan menarik leher.</li><li>Gunakan rentang gerak yang nyaman dan tidak menimbulkan nyeri.</li>';
+      resetSessionState();
     }
 
     exercise.addEventListener('change', () => {
       updateTips();
-      setFeedback('Mode ' + (exercise.value === 'pushup' ? 'push-up' : 'sit-up') + ' dipilih. Siap menganalisis.');
+      const msg = 'Mode ' + (exercise.value === 'pushup' ? 'push-up' : 'sit-up') + ' dipilih.';
+      setFeedback(msg, '', true);
     });
 
     document.getElementById('resetBtn').addEventListener('click', () => {
-      reps = 0;
-      phase = 'up';
-      document.getElementById('reps').textContent = '0';
-      document.getElementById('history').textContent = 'Belum ada analisis.';
-      setFeedback('Hitungan direset. Lanjutkan latihanmu.');
+      resetSessionState();
+      setFeedback('Hitungan direset. Lanjutkan latihanmu.', '', true);
+    });
+
+    document.getElementById('restartSessionBtn').addEventListener('click', () => {
+      resetSessionState();
+      setFeedback('Sesi baru dimulai. Silakan mulai gerakanmu.', '', true);
     });
 
     startBtn.addEventListener('click', async () => {
@@ -547,12 +886,13 @@
         });
         camera.start();
         active = true;
+        resetSessionState();
         document.getElementById('placeholder').style.display = 'none';
         document.getElementById('liveDot').classList.add('live');
         document.getElementById('statusText').textContent = 'Kamera aktif — analisis berjalan';
         startBtn.disabled = true;
         stopBtn.disabled = false;
-        setFeedback('Kamera aktif. Posisikan tubuh menyamping dan mulai gerakan secara perlahan.');
+        setFeedback('Kamera aktif. Posisikan tubuh menyamping dan mulai gerakan.', '', true);
       } catch (err) {
         setFeedback('Tidak dapat mengakses kamera: ' + err.message + '. Izinkan akses kamera dan buka halaman melalui localhost atau HTTPS.', 'bad');
       }
@@ -566,6 +906,7 @@
       stream = null;
       pose = null;
       active = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       document.getElementById('placeholder').style.display = 'grid';
       document.getElementById('liveDot').classList.remove('live');
@@ -575,6 +916,10 @@
       stopBtn.disabled = true;
       setFeedback('Kamera dimatikan. Tekan mulai kamera untuk melanjutkan.');
     });
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
 
     updateTips();
   </script>
